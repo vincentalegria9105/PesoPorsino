@@ -25,6 +25,18 @@
       <article class="summary-card"><span>Registros de peso</span><strong id="recordCount">0</strong></article>
     </section>
 
+    <section class="panel backup-panel">
+      <p class="eyebrow">PROTEGE TUS DATOS</p>
+      <h2>Copias de seguridad</h2>
+      <p class="muted">Guarda tus cerdos y sus historiales en un archivo para poder recuperarlos si cambias de teléfono.</p>
+      <div class="backup-actions">
+        <button id="exportBackupBtn" class="primary-btn" type="button">⬇ Descargar copia</button>
+        <button id="importBackupBtn" class="secondary-btn" type="button">⬆ Restaurar copia</button>
+        <input id="backupFile" type="file" accept=".json,application/json" hidden>
+      </div>
+      <p id="backupStatus" class="hint" role="status" aria-live="polite">Recomendación: descarga una copia de vez en cuando y guárdala fuera del teléfono.</p>
+    </section>
+
     <section class="panel">
       <div class="section-heading">
         <div><p class="eyebrow">TU INVENTARIO</p><h2>Mis cerdos</h2></div>
