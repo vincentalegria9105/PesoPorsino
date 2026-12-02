@@ -3,96 +3,84 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#176b45">
-  <meta name="description" content="Calcula y guarda el peso aproximado de tus cerdos.">
+  <meta name="theme-color" content="#050705">
+  <meta name="description" content="Control de pesos e historial de tus cerdos">
   <title>PesoPorcino</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="top">
-    <div class="brand-mark" aria-hidden="true">🐖</div>
+  <header class="topbar">
     <div>
-      <h1>PesoPorcino</h1>
-      <p>Calculadora de peso para tu granja</p>
+      <p class="eyebrow">CONTROL DE GRANJA</p>
+      <h1>🐖 PesoPorcino</h1>
     </div>
+    <button id="themeBtn" class="icon-btn" aria-label="Cambiar tema" title="Cambiar tema">☀️</button>
   </header>
 
   <main>
+    <section class="summary-grid">
+      <article class="summary-card"><span>Cerdos registrados</span><strong id="pigCount">0</strong></article>
+      <article class="summary-card"><span>Registros de peso</span><strong id="recordCount">0</strong></article>
+    </section>
+
     <section class="panel">
       <div class="section-heading">
-        <div>
-          <span class="eyebrow">NUEVO PESAJE</span>
-          <h2>Datos del cerdo</h2>
-        </div>
-        <span class="pill">Estimación</span>
+        <div><p class="eyebrow">TU INVENTARIO</p><h2>Mis cerdos</h2></div>
+        <button id="addPigBtn" class="primary-btn">＋ Añadir cerdo</button>
       </div>
-
-      <form id="weight-form">
-        <label for="pig-id">Identificación del cerdo</label>
-        <input id="pig-id" name="pig-id" type="text" maxlength="40"
-               placeholder="Ej. Cerdo 01" autocomplete="off" required>
-
-        <div class="field-grid">
-          <div>
-            <label for="girth">Circunferencia del pecho</label>
-            <div class="input-wrap">
-              <input id="girth" name="girth" type="number" min="1" max="300"
-                     step="0.1" placeholder="Ej. 100" required inputmode="decimal">
-              <span>cm</span>
-            </div>
-            <small>Mide justo detrás de las patas delanteras.</small>
-          </div>
-          <div>
-            <label for="length">Largo del cuerpo</label>
-            <div class="input-wrap">
-              <input id="length" name="length" type="number" min="1" max="400"
-                     step="0.1" placeholder="Ej. 110" required inputmode="decimal">
-              <span>cm</span>
-            </div>
-            <small>Desde la base de las orejas hasta la base de la cola.</small>
-          </div>
-        </div>
-
-        <button class="primary" type="submit">Calcular peso</button>
-        <p id="form-error" class="error" role="alert" aria-live="polite"></p>
-      </form>
-
-      <div id="result" class="result" hidden aria-live="polite">
-        <span class="result-label">PESO ESTIMADO</span>
-        <div class="kg"><strong id="result-kg">0</strong><span>kg</span></div>
-        <div class="lbs" id="result-lbs">0 lb</div>
-        <p>Resultado aproximado. Para conocer el peso exacto, utiliza una báscula.</p>
-        <button id="save-record" class="secondary" type="button">Guardar en el historial</button>
-      </div>
+      <div id="pigList" class="pig-list"></div>
+      <p id="emptyPigs" class="empty">Todavía no has registrado cerdos. Pulsa “Añadir cerdo” para comenzar.</p>
     </section>
 
-    <section class="panel history-panel">
+    <section id="pigDetails" class="panel hidden">
       <div class="section-heading">
-        <div>
-          <span class="eyebrow">TUS REGISTROS</span>
-          <h2>Historial de pesajes</h2>
-        </div>
-        <span id="record-count" class="count">0</span>
+        <div><p class="eyebrow">FICHA DEL ANIMAL</p><h2 id="detailName">Cerdo</h2><p id="detailMeta" class="muted"></p></div>
+        <button id="deletePigBtn" class="danger-btn">Eliminar</button>
       </div>
-      <div id="history-list" class="history-list">
-        <div class="empty">
-          <span>📋</span>
-          <strong>Aún no hay pesajes</strong>
-          <p>Cuando guardes un cálculo, aparecerá aquí.</p>
-        </div>
+      <div class="detail-stats">
+        <div><span>Último peso</span><strong id="latestWeight">—</strong></div>
+        <div><span>Registros</span><strong id="pigRecordCount">0</strong></div>
       </div>
-      <button id="clear-history" class="text-button" type="button" hidden>Eliminar todo el historial</button>
+      <div class="section-heading compact"><h3>Registrar peso</h3></div>
+      <form id="weightForm" class="form-grid">
+        <label>Medida de pecho (cm)<input id="girth" type="number" min="1" step="0.1" placeholder="Ej. 90" required></label>
+        <label>Largo corporal (cm)<input id="length" type="number" min="1" step="0.1" placeholder="Ej. 100" required></label>
+        <label>O peso manual (kg)<input id="manualWeight" type="number" min="0.1" step="0.1" placeholder="Opcional"></label>
+        <label>Fecha<input id="weightDate" type="date" required></label>
+        <button class="primary-btn full" type="submit">Guardar registro</button>
+      </form>
+      <p class="hint">Si introduces pecho y largo, se estima el peso. Si introduces un peso manual, se utiliza ese valor.</p>
+      <div class="section-heading compact"><h3>Evolución del peso</h3><div class="unit-switch"><button class="unit-btn active" data-unit="kg">kg</button><button class="unit-btn" data-unit="lb">lb</button></div></div>
+      <div class="chart-wrap"><canvas id="weightChart" height="190"></canvas></div>
+      <h3 class="history-title">Historial</h3>
+      <div id="weightHistory" class="history"></div>
+      <p id="emptyHistory" class="empty">Este cerdo todavía no tiene registros de peso.</p>
     </section>
 
-    <section class="tip">
-      <strong>¿Cómo medir correctamente?</strong>
-      <p>Usa una cinta métrica flexible. El cerdo debe estar de pie y en una posición natural. Mantén la cinta ajustada, pero sin apretar el cuerpo.</p>
+    <section class="panel calculator">
+      <p class="eyebrow">HERRAMIENTA RÁPIDA</p><h2>Calculadora de peso</h2>
+      <p class="muted">Estimación orientativa usando medidas en centímetros.</p>
+      <form id="calcForm" class="form-grid">
+        <label>Medida de pecho (cm)<input id="calcGirth" type="number" min="1" step="0.1" required></label>
+        <label>Largo corporal (cm)<input id="calcLength" type="number" min="1" step="0.1" required></label>
+        <button class="primary-btn full" type="submit">Calcular peso</button>
+      </form>
+      <div id="calcResult" class="calc-result hidden"></div>
     </section>
   </main>
+  <footer>Los datos se guardan en este dispositivo. Haz copias de seguridad si cambias de teléfono.</footer>
 
-  <footer>© <span id="year"></span> PesoPorcino · Los registros se guardan en este dispositivo.</footer>
+  <dialog id="pigDialog">
+    <form id="pigForm" method="dialog">
+      <div class="section-heading"><h2>Nuevo cerdo</h2><button type="button" id="closeDialog" class="icon-btn">✕</button></div>
+      <label>Identificación / nombre<input id="pigId" maxlength="40" placeholder="Ej. Cerdo 001" required></label>
+      <label>Raza (opcional)<input id="pigBreed" maxlength="40" placeholder="Ej. Duroc"></label>
+      <label>Notas (opcional)<textarea id="pigNotes" rows="3" placeholder="Detalles del animal"></textarea></label>
+      <button class="primary-btn full" type="submit">Guardar cerdo</button>
+    </form>
+  </dialog>
   <script src="app.js"></script>
 </body>
 </html>

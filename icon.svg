@@ -1,4 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#176b45"/>
-  <text x="256" y="340" text-anchor="middle" font-size="270">🐖</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#050705"/><path d="M25 61c0-19 16-34 38-34 17 0 29 8 36 21l12 2-4 17-13 1c-5 12-17 20-32 20H48L34 99l-5-18c-3-5-4-12-4-20Z" fill="#45df79"/><circle cx="84" cy="52" r="4" fill="#050705"/><path d="M103 49l13-7-3 18-12-2" fill="#45df79"/><path d="M48 88l-2 17m31-17 4 17" stroke="#45df79" stroke-width="8" stroke-linecap="round"/></svg>

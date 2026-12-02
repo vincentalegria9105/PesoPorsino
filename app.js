@@ -1,158 +1,77 @@
-const STORAGE_KEY = "pesoporcino_records_v1";
+const $=id=>document.getElementById(id);
+const STORAGE_KEY='pesoporcino_data_v2';
+let pigs=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');
+let selectedId=null, unit='kg';
+const today=()=>new Date().toISOString().slice(0,10);
+$('weightDate').value=today();
 
-const form = document.getElementById("weight-form");
-const resultBox = document.getElementById("result");
-const errorBox = document.getElementById("form-error");
-const saveButton = document.getElementById("save-record");
-const historyList = document.getElementById("history-list");
-const countLabel = document.getElementById("record-count");
-const clearButton = document.getElementById("clear-history");
-
-let currentCalculation = null;
-
-function readRecords() {
-  try {
-    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    return Array.isArray(value) ? value : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeRecords(records) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-}
-
-function formatNumber(value, decimals = 1) {
-  return new Intl.NumberFormat("es-ES", {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals
-  }).format(value);
-}
-
-form.addEventListener("submit", (event) => {
-  event.preventDefault();
-  errorBox.textContent = "";
-  const pigId = document.getElementById("pig-id").value.trim();
-  const girth = Number(document.getElementById("girth").value);
-  const length = Number(document.getElementById("length").value);
-
-  if (!pigId) {
-    errorBox.textContent = "Escribe la identificación del cerdo.";
-    return;
-  }
-  if (!Number.isFinite(girth) || !Number.isFinite(length) ||
-      girth <= 0 || length <= 0 || girth > 300 || length > 400) {
-    errorBox.textContent = "Revisa las medidas. Introduce valores válidos en centímetros.";
-    return;
-  }
-
-  // Fórmula orientativa: (circunferencia en cm² × largo en cm) / 14450.
-  const kg = (girth * girth * length) / 14450;
-  const lbs = kg * 2.2046226218;
-
-  currentCalculation = {
-    pigId,
-    girth,
-    length,
-    kg,
-    lbs
-  };
-
-  document.getElementById("result-kg").textContent = formatNumber(kg);
-  document.getElementById("result-lbs").textContent = `${formatNumber(lbs)} lb`;
-  resultBox.hidden = false;
-  saveButton.disabled = false;
-  resultBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
-});
-
-saveButton.addEventListener("click", () => {
-  if (!currentCalculation) return;
-
-  const records = readRecords();
-  records.unshift({
-    ...currentCalculation,
-    id: (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`),
-    date: new Date().toISOString()
+function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(pigs));render();}
+function currentPig(){return pigs.find(p=>p.id===selectedId);}
+function kgToLb(kg){return kg*2.2046226218;}
+function fmt(kg){return `${(unit==='kg'?kg:kgToLb(kg)).toFixed(1)} ${unit}`;}
+function estimate(girth,length){return (girth*girth*length)/14450;}
+function render(){
+  $('pigCount').textContent=pigs.length;
+  $('recordCount').textContent=pigs.reduce((n,p)=>n+p.weights.length,0);
+  $('pigList').innerHTML='';
+  $('emptyPigs').classList.toggle('hidden',pigs.length>0);
+  pigs.forEach(p=>{
+    const latest=p.weights[p.weights.length-1];
+    const b=document.createElement('button');b.className='pig-item'+(p.id===selectedId?' selected':'');
+    b.innerHTML=`<span><strong></strong><small></small></span><strong class="weight"></strong>`;
+    b.querySelector('strong').textContent=p.name;
+    b.querySelector('small').textContent=[p.breed,p.weights.length+' registros'].filter(Boolean).join(' · ');
+    b.querySelector('.weight').textContent=latest?`${latest.kg.toFixed(1)} kg`:'Sin peso';
+    b.onclick=()=>{selectedId=p.id;render();};
+    $('pigList').appendChild(b);
   });
-
-  try {
-    writeRecords(records);
-    renderHistory();
-    saveButton.textContent = "¡Guardado!";
-    saveButton.disabled = true;
-  } catch {
-    errorBox.textContent = "No se pudo guardar. Revisa el espacio disponible en tu teléfono.";
-  }
-});
-
-function renderHistory() {
-  const records = readRecords();
-  countLabel.textContent = records.length;
-  clearButton.hidden = records.length === 0;
-
-  if (records.length === 0) {
-    historyList.innerHTML = `
-      <div class="empty">
-        <span>📋</span>
-        <strong>Aún no hay pesajes</strong>
-        <p>Cuando guardes un cálculo, aparecerá aquí.</p>
-      </div>`;
-    return;
-  }
-
-  historyList.innerHTML = "";
-  records.forEach((record) => {
-    const item = document.createElement("article");
-    item.className = "record";
-
-    const info = document.createElement("div");
-    const name = document.createElement("div");
-    name.className = "record-name";
-    name.textContent = record.pigId;
-
-    const meta = document.createElement("div");
-    meta.className = "record-meta";
-    const date = new Date(record.date);
-    meta.textContent = `${date.toLocaleDateString("es-ES")} · Pecho: ${formatNumber(record.girth)} cm · Largo: ${formatNumber(record.length)} cm`;
-
-    const remove = document.createElement("button");
-    remove.className = "delete-one";
-    remove.type = "button";
-    remove.textContent = "Eliminar";
-    remove.setAttribute("aria-label", `Eliminar registro de ${record.pigId}`);
-    remove.addEventListener("click", () => {
-      writeRecords(readRecords().filter((entry) => entry.id !== record.id));
-      renderHistory();
-    });
-
-    info.append(name, meta, remove);
-
-    const weight = document.createElement("div");
-    weight.className = "record-weight";
-    weight.textContent = `${formatNumber(record.kg)} kg`;
-    const pounds = document.createElement("small");
-    pounds.textContent = `${formatNumber(record.lbs)} lb`;
-    weight.appendChild(pounds);
-
-    item.append(info, weight);
-    historyList.appendChild(item);
-  });
+  const p=currentPig();$('pigDetails').classList.toggle('hidden',!p);
+  if(p)renderDetails(p);
 }
-
-clearButton.addEventListener("click", () => {
-  if (!confirm("¿Seguro que quieres eliminar todo el historial? Esta acción no se puede deshacer.")) return;
-  writeRecords([]);
-  renderHistory();
-});
-
-document.getElementById("year").textContent = new Date().getFullYear();
-renderHistory();
-
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js").catch((error) => {
-      console.error("No se pudo registrar el modo sin conexión:", error);
-    });
+function renderDetails(p){
+  $('detailName').textContent=p.name;
+  $('detailMeta').textContent=[p.breed,p.notes].filter(Boolean).join(' · ')||'Sin información adicional';
+  $('latestWeight').textContent=p.weights.length?fmt(p.weights[p.weights.length-1].kg):'—';
+  $('pigRecordCount').textContent=p.weights.length;
+  $('weightHistory').innerHTML='';
+  $('emptyHistory').classList.toggle('hidden',p.weights.length>0);
+  [...p.weights].reverse().forEach(w=>{
+    const row=document.createElement('div');row.className='history-row';
+    const left=document.createElement('span');left.textContent=w.date;
+    const right=document.createElement('strong');right.textContent=fmt(w.kg);
+    row.append(left,right);$('weightHistory').appendChild(row);
   });
+  drawChart(p.weights);
 }
+function drawChart(weights){
+ const c=$('weightChart'),ctx=c.getContext('2d'),dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;
+ c.width=w*dpr;c.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);
+ const css=getComputedStyle(document.body),line=css.getPropertyValue('--line'),green=css.getPropertyValue('--green'),muted=css.getPropertyValue('--muted');
+ if(!weights.length){ctx.fillStyle=muted;ctx.font='13px system-ui';ctx.textAlign='center';ctx.fillText('Agrega registros para ver la evolución',w/2,h/2);return;}
+ const vals=weights.map(x=>unit==='kg'?x.kg:kgToLb(x.kg)),min=Math.min(...vals),max=Math.max(...vals),range=Math.max(max-min,1);
+ const pad={l:35,r:12,t:18,b:28},cw=w-pad.l-pad.r,ch=h-pad.t-pad.b;
+ ctx.strokeStyle=line;ctx.lineWidth=1;for(let i=0;i<4;i++){let y=pad.t+ch*i/3;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();}
+ ctx.fillStyle=muted;ctx.font='10px system-ui';ctx.textAlign='right';ctx.fillText(max.toFixed(1),pad.l-6,pad.t+4);ctx.fillText(min.toFixed(1),pad.l-6,pad.t+ch);
+ const pts=vals.map((v,i)=>({x:pad.l+(weights.length===1?cw/2:i*cw/(weights.length-1)),y:pad.t+ch-(v-min)/range*ch}));
+ ctx.strokeStyle=green;ctx.lineWidth=3;ctx.lineJoin='round';ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
+ pts.forEach(p=>{ctx.fillStyle=green;ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fill();});
+ ctx.textAlign='left';ctx.fillStyle=muted;ctx.fillText(weights[0].date.slice(5),pad.l,h-7);ctx.textAlign='right';ctx.fillText(weights[weights.length-1].date.slice(5),w-pad.r,h-7);
+}
+$('addPigBtn').onclick=()=>{$('pigForm').reset();$('pigDialog').showModal();};
+$('closeDialog').onclick=()=>$('pigDialog').close();
+$('pigForm').onsubmit=e=>{e.preventDefault();const name=$('pigId').value.trim();if(!name)return;
+ const p={id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),name,breed:$('pigBreed').value.trim(),notes:$('pigNotes').value.trim(),weights:[]};
+ pigs.push(p);selectedId=p.id;$('pigDialog').close();save();};
+$('weightForm').onsubmit=e=>{e.preventDefault();const p=currentPig();if(!p)return;
+ const manual=parseFloat($('manualWeight').value),g=parseFloat($('girth').value),l=parseFloat($('length').value);
+ let kg;if(Number.isFinite(manual)&&manual>0)kg=manual;else if(g>0&&l>0)kg=estimate(g,l);else return alert('Introduce el peso manual o las dos medidas.');
+ p.weights.push({date:$('weightDate').value||today(),kg});p.weights.sort((a,b)=>a.date.localeCompare(b.date));
+ $('weightForm').reset();$('weightDate').value=today();save();};
+$('deletePigBtn').onclick=()=>{const p=currentPig();if(p&&confirm(`¿Eliminar ${p.name} y todo su historial?`)){pigs=pigs.filter(x=>x.id!==p.id);selectedId=null;save();}};
+$('calcForm').onsubmit=e=>{e.preventDefault();const kg=estimate(parseFloat($('calcGirth').value),parseFloat($('calcLength').value));$('calcResult').classList.remove('hidden');$('calcResult').innerHTML=`Peso estimado<strong>${kg.toFixed(1)} kg · ${kgToLb(kg).toFixed(1)} lb</strong>`;};
+document.querySelectorAll('.unit-btn').forEach(b=>b.onclick=()=>{unit=b.dataset.unit;document.querySelectorAll('.unit-btn').forEach(x=>x.classList.toggle('active',x===b));const p=currentPig();if(p)renderDetails(p);});
+$('themeBtn').onclick=()=>{document.body.classList.toggle('light');const light=document.body.classList.contains('light');$('themeBtn').textContent=light?'🌙':'☀️';document.querySelector('meta[name="theme-color"]').content=light?'#f2f6f2':'#050705';if(currentPig())drawChart(currentPig().weights);localStorage.setItem('pesoporcino_theme',light?'light':'dark');};
+if(localStorage.getItem('pesoporcino_theme')==='light'){$('themeBtn').click();}
+window.addEventListener('resize',()=>{if(currentPig())drawChart(currentPig().weights);});
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
+render();
