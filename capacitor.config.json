@@ -1,0 +1,6 @@
+{
+  "appId": "com.pesoporcino.app",
+  "appName": "PesoPorcino",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
