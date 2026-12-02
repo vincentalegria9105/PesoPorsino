@@ -76,3 +76,41 @@ applyTheme(localStorage.getItem('pesoporcino_theme')==='light');
 window.addEventListener('resize',()=>{if(currentPig())drawChart(currentPig().weights);});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
 render();
+
+
+// Copias de seguridad: exporta e importa sin cambiar la clave de almacenamiento.
+$('exportBackupBtn').onclick=()=>{
+  const backup={app:'PesoPorcino',version:1,exportedAt:new Date().toISOString(),pigs};
+  const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download='PesoPorcino-copia-'+today()+'.json';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  $('backupStatus').textContent='Copia descargada. Guarda ese archivo en un lugar seguro.';
+};
+$('importBackupBtn').onclick=()=>$('backupFile').click();
+$('backupFile').onchange=async e=>{
+  const file=e.target.files&&e.target.files[0];
+  if(!file)return;
+  try{
+    const parsed=JSON.parse(await file.text());
+    const incoming=Array.isArray(parsed)?parsed:parsed.pigs;
+    const valid=Array.isArray(incoming)&&incoming.every(p=>
+      p&&typeof p.id==='string'&&typeof p.name==='string'&&Array.isArray(p.weights)&&
+      p.weights.every(w=>w&&typeof w.date==='string'&&Number.isFinite(Number(w.kg))&&Number(w.kg)>0)
+    );
+    if(!valid)throw new Error('El archivo no tiene el formato de una copia válida de PesoPorcino.');
+    if(!confirm('Restaurar esta copia reemplazará los datos actuales de este teléfono. ¿Continuar?'))return;
+    pigs=incoming.map(p=>({...p,breed:p.breed||'',notes:p.notes||'',weights:p.weights.map(w=>({date:w.date,kg:Number(w.kg)}))}));
+    selectedId=null;
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(pigs));
+    render();
+    $('backupStatus').textContent='Copia restaurada correctamente. Tus cerdos e historiales ya están cargados.';
+  }catch(err){
+    alert(err.message||'No se pudo leer la copia.');
+    $('backupStatus').textContent='No se restauró nada. Comprueba que seleccionaste una copia de PesoPorcino.';
+  }finally{
+    e.target.value='';
+  }
+};
