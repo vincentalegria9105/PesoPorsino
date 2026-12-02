@@ -16,7 +16,7 @@
       <p class="eyebrow">CONTROL DE GRANJA</p>
       <h1>🐖 PesoPorcino</h1>
     </div>
-    <button id="themeBtn" class="icon-btn" aria-label="Cambiar tema" title="Cambiar tema">☀️</button>
+    <button id="themeBtn" class="theme-btn" type="button" aria-label="Cambiar al modo claro" aria-pressed="false">☀️ Modo claro</button>
   </header>
 
   <main>
@@ -45,8 +45,8 @@
       </div>
       <div class="section-heading compact"><h3>Registrar peso</h3></div>
       <form id="weightForm" class="form-grid">
-        <label>Medida de pecho (cm)<input id="girth" type="number" min="1" step="0.1" placeholder="Ej. 90" required></label>
-        <label>Largo corporal (cm)<input id="length" type="number" min="1" step="0.1" placeholder="Ej. 100" required></label>
+        <label>Medida de pecho (cm)<input id="girth" type="number" min="1" step="0.1" placeholder="Ej. 90"></label>
+        <label>Largo corporal (cm)<input id="length" type="number" min="1" step="0.1" placeholder="Ej. 100"></label>
         <label>O peso manual (kg)<input id="manualWeight" type="number" min="0.1" step="0.1" placeholder="Opcional"></label>
         <label>Fecha<input id="weightDate" type="date" required></label>
         <button class="primary-btn full" type="submit">Guardar registro</button>
