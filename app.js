@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id);
 const STORAGE_KEY='pesoporcino_data_v2';
 let pigs=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');
 let selectedId=null, unit='kg';
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>{const d=new Date();const y=d.getFullYear();const m=String(d.getMonth()+1).padStart(2,'0');const day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`;};
 $('weightDate').value=today();
 
 function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(pigs));render();}
@@ -70,8 +70,9 @@ $('weightForm').onsubmit=e=>{e.preventDefault();const p=currentPig();if(!p)retur
 $('deletePigBtn').onclick=()=>{const p=currentPig();if(p&&confirm(`¿Eliminar ${p.name} y todo su historial?`)){pigs=pigs.filter(x=>x.id!==p.id);selectedId=null;save();}};
 $('calcForm').onsubmit=e=>{e.preventDefault();const kg=estimate(parseFloat($('calcGirth').value),parseFloat($('calcLength').value));$('calcResult').classList.remove('hidden');$('calcResult').innerHTML=`Peso estimado<strong>${kg.toFixed(1)} kg · ${kgToLb(kg).toFixed(1)} lb</strong>`;};
 document.querySelectorAll('.unit-btn').forEach(b=>b.onclick=()=>{unit=b.dataset.unit;document.querySelectorAll('.unit-btn').forEach(x=>x.classList.toggle('active',x===b));const p=currentPig();if(p)renderDetails(p);});
-$('themeBtn').onclick=()=>{document.body.classList.toggle('light');const light=document.body.classList.contains('light');$('themeBtn').textContent=light?'🌙':'☀️';document.querySelector('meta[name="theme-color"]').content=light?'#f2f6f2':'#050705';if(currentPig())drawChart(currentPig().weights);localStorage.setItem('pesoporcino_theme',light?'light':'dark');};
-if(localStorage.getItem('pesoporcino_theme')==='light'){$('themeBtn').click();}
+function applyTheme(light){document.body.classList.toggle('light',light);$('themeBtn').textContent=light?'🌙 Modo oscuro':'☀️ Modo claro';$('themeBtn').setAttribute('aria-label',light?'Cambiar al modo oscuro':'Cambiar al modo claro');$('themeBtn').setAttribute('aria-pressed',String(light));document.querySelector('meta[name="theme-color"]').content=light?'#f2f6f2':'#050705';localStorage.setItem('pesoporcino_theme',light?'light':'dark');if(currentPig())drawChart(currentPig().weights);}
+$('themeBtn').onclick=()=>applyTheme(!document.body.classList.contains('light'));
+applyTheme(localStorage.getItem('pesoporcino_theme')==='light');
 window.addEventListener('resize',()=>{if(currentPig())drawChart(currentPig().weights);});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
 render();
